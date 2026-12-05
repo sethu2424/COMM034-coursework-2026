@@ -18,8 +18,8 @@ class BadRequest(Exception):
     pass
 
 
-@app.get("/healthz")
-def healthz():
+@app.get("/health")
+def health():
     return jsonify(status="ok")
 
 

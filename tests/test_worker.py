@@ -11,8 +11,8 @@ class WorkerHttpTestCase(unittest.TestCase):
     def setUp(self):
         self.client = app.test_client()
 
-    def test_healthz(self):
-        response = self.client.get("/healthz")
+    def test_health(self):
+        response = self.client.get("/health")
         self.assertEqual(response.status_code, 200)
 
     def test_analyses_request_body(self):
