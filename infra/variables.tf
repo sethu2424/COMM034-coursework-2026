@@ -13,3 +13,8 @@ variable "labels" {
   type        = map(string)
   default     = {}
 }
+
+variable "project_services" {
+  description = "APIs managed by Terraform. The small set Terraform needs in order to run at all is enabled during bootstrap and deliberately excluded."
+  type        = list(string)
+}

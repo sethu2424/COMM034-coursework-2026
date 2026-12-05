@@ -5,3 +5,17 @@ labels = {
   project    = "comm034-coursework"
   managed-by = "terraform"
 }
+
+project_services = [
+  "iam.googleapis.com",
+  "artifactregistry.googleapis.com",
+  "run.googleapis.com",
+  "cloudbuild.googleapis.com",
+  "eventarc.googleapis.com",
+  "pubsub.googleapis.com",
+  "storage.googleapis.com",
+  "firestore.googleapis.com",
+  "bigquery.googleapis.com",
+  "cloudscheduler.googleapis.com",
+  "logging.googleapis.com",
+]
