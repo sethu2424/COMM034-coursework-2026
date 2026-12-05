@@ -23,3 +23,22 @@ variable "artifact_registry_repository_id" {
   description = "Artifact Registry repository holding the service container images."
   type        = string
 }
+
+variable "worker" {
+  description = "Configuration for the analysis worker Cloud Run service."
+  type = object({
+    service_name       = string
+    service_account_id = string
+    image_name         = string
+    cpu                = string
+    memory             = string
+    max_instances      = number
+    timeout_seconds    = number
+    max_input_bytes    = number
+  })
+}
+
+variable "image_tag" {
+  description = "Container image tag to deploy. Supplied by CI at run time, not from tfvars, because it changes with every commit."
+  type        = string
+}

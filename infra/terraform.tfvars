@@ -21,3 +21,14 @@ project_services = [
 ]
 
 artifact_registry_repository_id = "text-analysis"
+
+worker = {
+  service_name       = "text-analysis-worker"
+  service_account_id = "text-analysis-worker"
+  image_name         = "worker"
+  cpu                = "1"
+  memory             = "512Mi"
+  max_instances      = 10
+  timeout_seconds    = 300
+  max_input_bytes    = 10485760
+}
