@@ -43,13 +43,12 @@ def sentence_length_stats(filepath):
     return _sentence_length_stats(_read(filepath))
 
 
-def analyse_file(filepath, analyses=ANALYSES):
-    """Run any combination of analyses, reading the file only once."""
+def analyse_text(text, analyses=ANALYSES):
+    """Run any combination of analyses on an in-memory string."""
     unknown = set(analyses) - set(ANALYSES)
     if unknown:
         raise ValueError(f"Unknown analyses: {sorted(unknown)}")
 
-    text = _read(filepath)
     results = {}
     if "word_frequency" in analyses:
         results["word_frequency"] = _word_frequency(text)
@@ -58,6 +57,11 @@ def analyse_file(filepath, analyses=ANALYSES):
     if "sentence_lengths" in analyses:
         results["sentence_lengths"] = _sentence_length_stats(text)
     return results
+
+
+def analyse_file(filepath, analyses=ANALYSES):
+    """Run any combination of analyses on a file, reading it only once."""
+    return analyse_text(_read(filepath), analyses)
 
 
 def _read(filepath):
