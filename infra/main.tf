@@ -10,6 +10,8 @@ module "uploads_bucket" {
   location      = var.region
   labels        = merge(var.labels, { component = "uploads" })
   force_destroy = true
+
+  depends_on = [google_project_service.enabled]
 }
 
 module "results_bucket" {
@@ -19,4 +21,6 @@ module "results_bucket" {
   location      = var.region
   labels        = merge(var.labels, { component = "results" })
   force_destroy = true
+
+  depends_on = [google_project_service.enabled]
 }

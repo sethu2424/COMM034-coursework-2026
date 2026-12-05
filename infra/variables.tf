@@ -18,3 +18,8 @@ variable "project_services" {
   description = "APIs managed by Terraform. The small set Terraform needs in order to run at all is enabled during bootstrap and deliberately excluded."
   type        = list(string)
 }
+
+variable "artifact_registry_repository_id" {
+  description = "Artifact Registry repository holding the service container images."
+  type        = string
+}

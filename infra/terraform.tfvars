@@ -19,3 +19,5 @@ project_services = [
   "cloudscheduler.googleapis.com",
   "logging.googleapis.com",
 ]
+
+artifact_registry_repository_id = "text-analysis"
