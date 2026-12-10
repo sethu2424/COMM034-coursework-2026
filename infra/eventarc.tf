@@ -21,8 +21,8 @@ resource "google_project_iam_member" "eventarc_receives_events" {
 
 resource "google_cloud_run_v2_service_iam_member" "eventarc_invokes_worker" {
   project  = var.project_id
-  location = google_cloud_run_v2_service.worker.location
-  name     = google_cloud_run_v2_service.worker.name
+  location = module.worker.location
+  name     = module.worker.name
   role     = "roles/run.invoker"
   member   = "serviceAccount:${google_service_account.eventarc.email}"
 }
@@ -44,7 +44,7 @@ resource "google_eventarc_trigger" "uploads" {
 
   destination {
     cloud_run_service {
-      service = google_cloud_run_v2_service.worker.name
+      service = module.worker.name
       region  = var.region
       path    = "/"
     }

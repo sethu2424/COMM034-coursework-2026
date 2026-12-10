@@ -42,7 +42,7 @@ jobs:
 
       - name: Build and push image
         run: |
-          IMAGE="${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.AR_REPOSITORY }}/${{ vars.WORKER_IMAGE_NAME }}:${{ steps.meta.outputs.tag }}"
+          IMAGE="${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.AR_REPOSITORY }}/${{ vars.IMAGE_NAME }}:${{ steps.meta.outputs.tag }}"
           docker build -t "$IMAGE" .
           docker push "$IMAGE"
           echo "Pushed $IMAGE"

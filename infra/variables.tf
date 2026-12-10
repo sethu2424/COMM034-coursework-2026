@@ -29,13 +29,18 @@ variable "worker" {
   type = object({
     service_name       = string
     service_account_id = string
-    image_name         = string
     cpu                = string
     memory             = string
+    concurrency        = number
     max_instances      = number
     timeout_seconds    = number
     max_input_bytes    = number
   })
+}
+
+variable "image_name" {
+  description = "Image name within the Artifact Registry repository. Both services run this same image, selected at runtime by APP_MODULE."
+  type        = string
 }
 
 variable "image_tag" {
@@ -48,5 +53,20 @@ variable "eventarc" {
   type = object({
     trigger_name       = string
     service_account_id = string
+  })
+}
+
+variable "webapp" {
+  description = "Configuration for the batch analysis web application."
+  type = object({
+    service_name           = string
+    service_account_id     = string
+    cpu                    = string
+    memory                 = string
+    max_instances          = number
+    concurrency            = number
+    timeout_seconds        = number
+    max_parallel_requests  = number
+    worker_timeout_seconds = number
   })
 }
