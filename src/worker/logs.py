@@ -8,17 +8,18 @@ logger = logging.getLogger("text-analysis")
 
 def configure(level=logging.INFO):
     """Route logs to Cloud Logging on Cloud Run, plain stdout anywhere else."""
+    if os.environ.get("K_SERVICE"):
+        try:
+            import google.cloud.logging
+
+            google.cloud.logging.Client().setup_logging(log_level=level)
+            return
+        except Exception as error:
+            logging.basicConfig(level=level)
+            logger.warning("Cloud Logging setup failed, using stdout: %s", error)
+            return
+
     logging.basicConfig(level=level)
-
-    if not os.environ.get("K_SERVICE"):
-        return
-
-    try:
-        import google.cloud.logging
-
-        google.cloud.logging.Client().setup_logging(log_level=level)
-    except Exception:
-        logger.exception("Falling back to standard output logging")
 
 
 def log_event(event, level=logging.INFO, **fields):
