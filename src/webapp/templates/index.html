@@ -1,95 +1,286 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>Text Analysis</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
-    fieldset { margin-bottom: 1.5rem; }
-    .row { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-    pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; }
-    .summary { font-weight: 600; margin: 1rem 0; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { text-align: left; border-bottom: 1px solid #ddd; padding: 0.4rem; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text Analysis Service</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #171a23;
+    --surface-2: #1e2230;
+    --border: #2a2f3e;
+    --text: #e7e9ee;
+    --muted: #8b92a6;
+    --accent: #6366f1;
+    --accent-soft: rgba(99, 102, 241, 0.14);
+    --ok: #34d399;
+    --fail: #f87171;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6f7fb; --surface: #ffffff; --surface-2: #f1f3f9;
+      --border: #e2e5ee; --text: #171a23; --muted: #6b7280;
+      --accent-soft: rgba(99, 102, 241, 0.1);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 3rem 1.5rem 5rem;
+    background: var(--bg); color: var(--text);
+    font: 15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 58rem; margin: 0 auto; }
+  header { margin-bottom: 2.5rem; }
+  h1 { font-size: 1.9rem; letter-spacing: -0.02em; margin: 0 0 .35rem; }
+  .sub { color: var(--muted); margin: 0; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.4rem 1.5rem; margin-bottom: 1.1rem;
+  }
+  .card h2 {
+    font-size: .74rem; text-transform: uppercase; letter-spacing: .09em;
+    color: var(--muted); margin: 0 0 1rem; font-weight: 600;
+  }
+  .step { color: var(--accent); margin-right: .5rem; }
+  .drop {
+    border: 1.5px dashed var(--border); border-radius: var(--radius);
+    padding: 2.2rem 1rem; text-align: center; color: var(--muted);
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+  .drop strong { color: var(--text); }
+  input[type=file] { display: none; }
+  .files { display: flex; flex-direction: column; gap: .4rem; }
+  .file {
+    display: flex; align-items: center; gap: .7rem;
+    padding: .6rem .8rem; border-radius: 10px; background: var(--surface-2);
+    cursor: pointer; transition: outline-color .15s; outline: 1.5px solid transparent;
+  }
+  .file:hover { outline-color: var(--border); }
+  .file .name { flex: 1; font-variant-numeric: tabular-nums; }
+  .file .size { color: var(--muted); font-size: .85rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .chip {
+    padding: .45rem .9rem; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface-2); cursor: pointer; font-size: .88rem;
+    user-select: none; transition: all .15s;
+  }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .seg { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: .25rem; gap: .25rem; }
+  .seg button {
+    border: 0; background: transparent; color: var(--muted); cursor: pointer;
+    padding: .45rem 1.1rem; border-radius: 999px; font: inherit; font-size: .88rem;
+    transition: all .15s;
+  }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .run {
+    border: 0; background: var(--accent); color: #fff; cursor: pointer;
+    padding: .7rem 1.6rem; border-radius: 10px; font: inherit; font-weight: 600;
+    transition: opacity .15s;
+  }
+  .run:hover { opacity: .9; }
+  .run:disabled { opacity: .5; cursor: progress; }
+  .bar-row { display: flex; align-items: center; gap: .8rem; padding: .45rem 0; }
+  .bar-label { width: 15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; }
+  .bar-track { flex: 1; height: 9px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width .4s ease; }
+  .bar-val { width: 5.5rem; text-align: right; font-variant-numeric: tabular-nums; font-size: .85rem; color: var(--muted); }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .9rem; margin-bottom: 1.3rem; }
+  .metric { background: var(--surface-2); border-radius: 10px; padding: .9rem 1rem; }
+  .metric .k { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; }
+  .metric .v { font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: .15rem; }
+  .cmp { display: grid; grid-template-columns: 1fr 1fr auto; gap: 1rem; align-items: center; }
+  .speedup { font-size: 1.9rem; font-weight: 700; color: var(--ok); font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .status-ok { color: var(--ok); } .status-fail { color: var(--fail); }
+  details pre {
+    background: var(--surface-2); padding: 1rem; border-radius: 10px;
+    overflow-x: auto; font-size: .8rem; line-height: 1.5;
+  }
+  .toolbar { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+</style>
 </head>
 <body>
-  <h1>Text analysis</h1>
+<div class="wrap">
 
-  <fieldset>
-    <legend>1. Upload files</legend>
-    <form id="upload-form">
-      <input type="file" name="files" multiple accept=".txt">
-      <button type="submit">Upload</button>
-    </form>
-  </fieldset>
+  <header>
+    <h1>Text Analysis Service</h1>
+    <p class="sub">Upload text files and analyse them in parallel across Cloud Run instances.</p>
+  </header>
 
-  <fieldset>
-    <legend>2. Choose files</legend>
-    <div id="objects">Loading…</div>
-    <button type="button" onclick="loadObjects()">Refresh</button>
-  </fieldset>
+  <div class="card">
+    <h2><span class="step">01</span>Upload</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="picker" multiple accept=".txt">
+      <div><strong>Drop .txt files here</strong> or click to browse</div>
+      <div style="font-size:.85rem;margin-top:.3rem" id="drop-hint">Files are stored in the batch bucket</div>
+    </label>
+  </div>
 
-  <fieldset>
-    <legend>3. Choose analyses</legend>
-    {% for name in analyses %}
-      <label><input type="checkbox" class="analysis" value="{{ name }}" checked> {{ name }}</label>
-    {% endfor %}
-  </fieldset>
-
-  <fieldset>
-    <legend>4. Run</legend>
-    <div class="row">
-      <label><input type="radio" name="mode" value="parallel" checked> Parallel</label>
-      <label><input type="radio" name="mode" value="sequential"> Sequential</label>
-      <button type="button" onclick="runBatch()">Analyse</button>
+  <div class="card">
+    <h2><span class="step">02</span>Select files</h2>
+    <div class="toolbar" style="margin-bottom:.9rem">
+      <button class="chip" type="button" onclick="toggleAll(true)">Select all</button>
+      <button class="chip" type="button" onclick="toggleAll(false)">Clear</button>
+      <button class="chip" type="button" onclick="loadObjects()">Refresh</button>
+      <span class="muted" id="count"></span>
     </div>
-  </fieldset>
+    <div class="files" id="files"><span class="muted">Loading…</span></div>
+  </div>
 
-  <div class="summary" id="summary"></div>
-  <div id="results"></div>
+  <div class="card">
+    <h2><span class="step">03</span>Analyses</h2>
+    <div class="chips" id="analyses">
+      {% for name in analyses %}<div class="chip on" data-value="{{ name }}">{{ name }}</div>{% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">04</span>Execution</h2>
+    <div class="toolbar">
+      <div class="seg" id="mode">
+        <button type="button" class="on" data-mode="parallel">Parallel</button>
+        <button type="button" data-mode="sequential">Sequential</button>
+      </div>
+      <button class="run" id="run" type="button" onclick="runBatch()">Analyse</button>
+      <span class="muted" id="hint">Run both modes to compare</span>
+    </div>
+  </div>
+
+  <div id="comparison"></div>
+  <div id="output"></div>
+
+</div>
 
 <script>
-async function loadObjects() {
-  const response = await fetch('/objects');
-  const data = await response.json();
-  const container = document.getElementById('objects');
-  if (!data.objects.length) { container.textContent = 'No files uploaded yet.'; return; }
-  container.innerHTML = data.objects.map(o =>
-    `<label style="display:block"><input type="checkbox" class="object" value="${o.name}" checked> ${o.name} (${o.size} bytes)</label>`
-  ).join('');
+const timings = {};
+
+function fmtBytes(n) {
+  if (n == null) return '';
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1048576).toFixed(1) + ' MB';
 }
 
-document.getElementById('upload-form').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const body = new FormData(event.target);
+async function loadObjects() {
+  const box = document.getElementById('files');
+  const data = await (await fetch('/objects')).json();
+  if (!data.objects.length) {
+    box.innerHTML = '<span class="muted">No files yet — upload some above.</span>';
+    updateCount();
+    return;
+  }
+  box.innerHTML = data.objects.map(o =>
+    '<label class="file"><input type="checkbox" class="obj" value="' + o.name + '" checked onchange="updateCount()">' +
+    '<span class="name">' + o.name + '</span><span class="size">' + fmtBytes(o.size) + '</span></label>'
+  ).join('');
+  updateCount();
+}
+
+function updateCount() {
+  const n = document.querySelectorAll('.obj:checked').length;
+  document.getElementById('count').textContent = n + ' selected';
+}
+
+function toggleAll(state) {
+  document.querySelectorAll('.obj').forEach(c => c.checked = state);
+  updateCount();
+}
+
+document.querySelectorAll('#analyses .chip').forEach(chip =>
+  chip.addEventListener('click', () => chip.classList.toggle('on')));
+
+document.querySelectorAll('#mode button').forEach(btn =>
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#mode button').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+  }));
+
+const drop = document.getElementById('drop');
+const picker = document.getElementById('picker');
+picker.addEventListener('change', () => uploadFiles(picker.files));
+['dragenter', 'dragover'].forEach(e =>
+  drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(e =>
+  drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', ev => uploadFiles(ev.dataTransfer.files));
+
+async function uploadFiles(fileList) {
+  if (!fileList.length) return;
+  const hint = document.getElementById('drop-hint');
+  hint.textContent = 'Uploading ' + fileList.length + ' file(s)…';
+  const body = new FormData();
+  [...fileList].forEach(f => body.append('files', f));
   await fetch('/upload', { method: 'POST', body });
-  event.target.reset();
+  hint.textContent = 'Uploaded ' + fileList.length + ' file(s)';
+  picker.value = '';
   loadObjects();
-});
+}
 
 async function runBatch() {
-  const objects = [...document.querySelectorAll('.object:checked')].map(c => c.value);
-  const analyses = [...document.querySelectorAll('.analysis:checked')].map(c => c.value);
-  const mode = document.querySelector('input[name="mode"]:checked').value;
+  const objects = [...document.querySelectorAll('.obj:checked')].map(c => c.value);
+  const analyses = [...document.querySelectorAll('#analyses .chip.on')].map(c => c.dataset.value);
+  const mode = document.querySelector('#mode button.on').dataset.mode;
+  const btn = document.getElementById('run');
 
-  document.getElementById('summary').textContent = 'Running…';
-  document.getElementById('results').innerHTML = '';
+  if (!objects.length) { alert('Select at least one file.'); return; }
 
-  const response = await fetch('/analyse-batch', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ objects, analyses, mode })
-  });
-  const data = await response.json();
+  btn.disabled = true;
+  btn.textContent = 'Running…';
+  document.getElementById('output').innerHTML = '';
 
-  document.getElementById('summary').textContent =
-    `${data.mode}: ${data.file_count} files in ${data.elapsed_ms} ms (${data.succeeded} succeeded)`;
+  try {
+    const res = await fetch('/analyse-batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ objects, analyses, mode })
+    });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+    timings[data.mode] = data.elapsed_ms;
+    render(data);
+    renderComparison();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Analyse';
+  }
+}
 
-  document.getElementById('results').innerHTML =
-    '<table><tr><th>File</th><th>Status</th><th>Duration (ms)</th></tr>' +
-    data.outcomes.map(o => `<tr><td>${o.object_name}</td><td>${o.status}</td><td>${o.duration_ms}</td></tr>`).join('') +
-    '</table><pre>' + JSON.stringify(data.outcomes, null, 2) + '</pre>';
+function render(data) {
+  const slowest = Math.max(...data.outcomes.map(o => o.duration_ms), 1);
+  const bars = data.outcomes.map(o =>
+    '<div class="bar-row"><div class="bar-label ' + (o.status === 'ok' ? 'status-ok' : 'status-fail') + '">' +
+    o.object_name + '</div><div class="bar-track"><div class="bar-fill" style="width:' +
+    (o.duration_ms / slowest * 100) + '%"></div></div><div class="bar-val">' +
+    o.duration_ms + ' ms</div></div>').join('');
+
+  document.getElementById('output').innerHTML =
+    '<div class="card"><h2>Result — ' + data.mode + '</h2>' +
+    '<div class="metrics">' +
+    metric('Wall clock', data.elapsed_ms + ' ms') +
+    metric('Files', data.file_count) +
+    metric('Succeeded', data.succeeded) +
+    metric('Sum of parts', data.outcomes.reduce((a, o) => a + o.duration_ms, 0).toFixed(0) + ' ms') +
+    '</div>' + bars +
+    '<details style="margin-top:1.2rem"><summary class="muted">Raw response</summary><pre>' +
+    JSON.stringify(data.outcomes, null, 2) + '</pre></details></div>';
+}
+
+function metric(k, v) {
+  return '<div class="metric"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
+}
+
+function renderComparison() {
+  if (!timings.parallel || !timings.sequential) return;
+  const speedup = (timings.sequential / timings.parallel).toFixed(2);
+  document.getElementById('comparison').innerHTML =
+    '<div class="card"><h2>Parallel vs sequential</h2><div class="cmp">' +
+    metric('Sequential', timings.sequential + ' ms') +
+    metric('Parallel', timings.parallel + ' ms') +
+    '<div style="text-align:right"><div class="speedup">' + speedup + '×</div>' +
+    '<div class="muted" style="font-size:.8rem">faster</div></div></div></div>';
 }
 
 loadObjects();
