@@ -3,6 +3,7 @@
 import logging
 import os
 import time
+import re
 
 from flask import Flask, jsonify, request
 
@@ -11,6 +12,7 @@ from analysis import ANALYSES, analyse_text
 from . import storage
 from .logs import configure, log_event
 
+_SELECTION_SPLIT_RE = re.compile(r"[,\s]+")
 configure()
 
 app = Flask(__name__)
@@ -140,11 +142,11 @@ def _timed_analysis(text, analyses):
 
 
 def _parse_analyses(raw):
-    """Parse a comma-separated selection, defaulting to every analysis."""
+    """Parse a comma- or whitespace-separated selection, defaulting to all analyses."""
     if not raw:
         return ANALYSES
 
-    requested = tuple(part.strip() for part in raw.split(",") if part.strip())
+    requested = tuple(part for part in _SELECTION_SPLIT_RE.split(raw.strip()) if part)
     unknown = set(requested) - set(ANALYSES)
     if unknown:
         raise BadRequest(
