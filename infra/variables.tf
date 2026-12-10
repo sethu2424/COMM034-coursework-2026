@@ -42,3 +42,11 @@ variable "image_tag" {
   description = "Container image tag to deploy. Supplied by CI at run time, not from tfvars, because it changes with every commit."
   type        = string
 }
+
+variable "eventarc" {
+  description = "Configuration for the Cloud Storage event trigger."
+  type = object({
+    trigger_name       = string
+    service_account_id = string
+  })
+}

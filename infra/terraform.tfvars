@@ -32,3 +32,8 @@ worker = {
   timeout_seconds    = 300
   max_input_bytes    = 10485760
 }
+
+eventarc = {
+  trigger_name       = "uploads-finalized"
+  service_account_id = "eventarc-worker-trigger"
+}
