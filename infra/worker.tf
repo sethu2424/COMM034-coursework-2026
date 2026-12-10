@@ -64,3 +64,9 @@ resource "google_cloud_run_v2_service" "worker" {
 
   depends_on = [google_project_service.enabled]
 }
+
+resource "google_project_iam_member" "worker_writes_logs" {
+  project = var.project_id
+  role    = "roles/logging.logWriter"
+  member  = "serviceAccount:${google_service_account.worker.email}"
+}
