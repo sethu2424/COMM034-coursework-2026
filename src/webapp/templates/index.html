@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Text Analysis</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+    fieldset { margin-bottom: 1.5rem; }
+    .row { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+    pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; }
+    .summary { font-weight: 600; margin: 1rem 0; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; border-bottom: 1px solid #ddd; padding: 0.4rem; }
+  </style>
+</head>
+<body>
+  <h1>Text analysis</h1>
+
+  <fieldset>
+    <legend>1. Upload files</legend>
+    <form id="upload-form">
+      <input type="file" name="files" multiple accept=".txt">
+      <button type="submit">Upload</button>
+    </form>
+  </fieldset>
+
+  <fieldset>
+    <legend>2. Choose files</legend>
+    <div id="objects">Loading…</div>
+    <button type="button" onclick="loadObjects()">Refresh</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>3. Choose analyses</legend>
+    {% for name in analyses %}
+      <label><input type="checkbox" class="analysis" value="{{ name }}" checked> {{ name }}</label>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>4. Run</legend>
+    <div class="row">
+      <label><input type="radio" name="mode" value="parallel" checked> Parallel</label>
+      <label><input type="radio" name="mode" value="sequential"> Sequential</label>
+      <button type="button" onclick="runBatch()">Analyse</button>
+    </div>
+  </fieldset>
+
+  <div class="summary" id="summary"></div>
+  <div id="results"></div>
+
+<script>
+async function loadObjects() {
+  const response = await fetch('/objects');
+  const data = await response.json();
+  const container = document.getElementById('objects');
+  if (!data.objects.length) { container.textContent = 'No files uploaded yet.'; return; }
+  container.innerHTML = data.objects.map(o =>
+    `<label style="display:block"><input type="checkbox" class="object" value="${o.name}" checked> ${o.name} (${o.size} bytes)</label>`
+  ).join('');
+}
+
+document.getElementById('upload-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const body = new FormData(event.target);
+  await fetch('/upload', { method: 'POST', body });
+  event.target.reset();
+  loadObjects();
+});
+
+async function runBatch() {
+  const objects = [...document.querySelectorAll('.object:checked')].map(c => c.value);
+  const analyses = [...document.querySelectorAll('.analysis:checked')].map(c => c.value);
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+
+  document.getElementById('summary').textContent = 'Running…';
+  document.getElementById('results').innerHTML = '';
+
+  const response = await fetch('/analyse-batch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ objects, analyses, mode })
+  });
+  const data = await response.json();
+
+  document.getElementById('summary').textContent =
+    `${data.mode}: ${data.file_count} files in ${data.elapsed_ms} ms (${data.succeeded} succeeded)`;
+
+  document.getElementById('results').innerHTML =
+    '<table><tr><th>File</th><th>Status</th><th>Duration (ms)</th></tr>' +
+    data.outcomes.map(o => `<tr><td>${o.object_name}</td><td>${o.status}</td><td>${o.duration_ms}</td></tr>`).join('') +
+    '</table><pre>' + JSON.stringify(data.outcomes, null, 2) + '</pre>';
+}
+
+loadObjects();
+</script>
+</body>
+</html>

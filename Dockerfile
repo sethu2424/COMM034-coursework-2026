@@ -13,4 +13,6 @@ COPY src/ .
 RUN useradd --create-home --uid 1000 appuser
 USER appuser
 
-CMD exec gunicorn --bind :$PORT --workers 1 --threads 8 --timeout 0 worker.app:app
+ENV APP_MODULE=worker.app:app
+
+CMD exec gunicorn --bind :$PORT --workers 1 --threads 8 --timeout 0 $APP_MODULE

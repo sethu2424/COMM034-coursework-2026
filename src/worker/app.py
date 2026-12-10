@@ -10,7 +10,7 @@ from flask import Flask, jsonify, request
 from analysis import ANALYSES, analyse_text
 
 from . import storage
-from .logs import configure, log_event
+from common.logs import configure, log_event
 
 _SELECTION_SPLIT_RE = re.compile(r"[,\s]+")
 configure()
