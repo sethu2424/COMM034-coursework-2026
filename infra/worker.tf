@@ -16,12 +16,15 @@ module "worker" {
   labels                       = merge(var.labels, { component = "worker" })
 
   env = {
-    APP_MODULE      = "worker.app:app"
-    RESULTS_BUCKET  = module.results_bucket.name
-    MAX_INPUT_BYTES = tostring(var.worker.max_input_bytes)
+    APP_MODULE           = "worker.app:app"
+    RESULTS_BUCKET       = module.results_bucket.name
+    MAX_INPUT_BYTES      = tostring(var.worker.max_input_bytes)
+    FIRESTORE_DATABASE   = var.firestore.database_id
+    FIRESTORE_COLLECTION = var.firestore.collection
+    ANALYSER_VERSION     = var.analyser_version
   }
 
-  depends_on = [google_project_service.enabled]
+  depends_on = [google_project_service.enabled, google_firestore_database.cache]
 }
 
 resource "google_storage_bucket_iam_member" "worker_reads_uploads" {
@@ -41,3 +44,4 @@ resource "google_storage_bucket_iam_member" "worker_writes_results" {
   role   = "roles/storage.objectAdmin"
   member = "serviceAccount:${module.worker.service_account_email}"
 }
+

@@ -54,3 +54,12 @@ webapp = {
   max_parallel_requests  = 10
   worker_timeout_seconds = 120
 }
+
+
+firestore = {
+  database_id = "(default)"
+  location    = "europe-west2"
+  collection  = "analysis-cache"
+}
+
+analyser_version = "1"

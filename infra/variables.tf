@@ -70,3 +70,17 @@ variable "webapp" {
     worker_timeout_seconds = number
   })
 }
+
+variable "firestore" {
+  description = "Cloud-native database holding the analysis cache."
+  type = object({
+    database_id = string
+    location    = string
+    collection  = string
+  })
+}
+
+variable "analyser_version" {
+  description = "Bumped when analysis logic changes. Cached entries written by an older version are treated as misses."
+  type        = string
+}
