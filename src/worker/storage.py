@@ -9,6 +9,7 @@ _client = None
 
 
 class FetchedObject(NamedTuple):
+    raw: bytes
     text: str
     metadata: dict
     size: int
@@ -30,11 +31,12 @@ def fetch_text(bucket_name, object_name, max_bytes):
     if blob.size is not None and blob.size > max_bytes:
         raise ValueError(f"{object_name} is {blob.size} bytes; limit is {max_bytes}")
 
-    text = blob.download_as_bytes().decode("utf-8", errors="ignore")
+    raw = blob.download_as_bytes()
     return FetchedObject(
-        text=text,
+        raw=raw,
+        text=raw.decode("utf-8", errors="ignore"),
         metadata=blob.metadata or {},
-        size=blob.size or len(text),
+        size=blob.size or len(raw),
         content_type=blob.content_type or "unknown",
     )
 

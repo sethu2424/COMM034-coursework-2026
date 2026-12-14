@@ -9,7 +9,7 @@ from flask import Flask, jsonify, request
 
 from analysis import ANALYSES, analyse_text
 
-from . import storage
+from . import cache, storage
 from common.logs import configure, log_event
 
 _SELECTION_SPLIT_RE = re.compile(r"[,\s]+")
@@ -40,23 +40,26 @@ def analyse():
 
     if bucket and name:
         fetched = storage.fetch_text(bucket, name, MAX_INPUT_BYTES)
-        text, source = fetched.text, f"gs://{bucket}/{name}"
+        raw, text, source = fetched.raw, fetched.text, f"gs://{bucket}/{name}"
     elif request.data:
-        text, source = request.get_data(as_text=True), "request-body"
+        raw = request.get_data()
+        text, source = raw.decode("utf-8", errors="ignore"), "request-body"
     else:
         raise BadRequest("Provide bucket and name parameters, or a request body")
 
-    results, duration_ms = _timed_analysis(text, analyses)
+    outcome = _analyse_with_cache(raw, text, analyses, source)
 
     log_event(
         "http_analysis_complete",
         source=source,
         analyses=list(analyses),
         selection_source="query" if requested else "default",
-        duration_ms=duration_ms,
+        cache_status=outcome["cache_status"],
+        content_hash=outcome["content_hash"],
+        duration_ms=outcome["duration_ms"],
     )
 
-    return jsonify(_payload(source, analyses, results))
+    return jsonify(_payload(source, analyses, outcome))
 
 
 @app.post("/")
@@ -104,20 +107,22 @@ def receive_storage_event():
         selection_source="metadata" if requested else "default",
     )
 
-    results, duration_ms = _timed_analysis(fetched.text, analyses)
+    outcome = _analyse_with_cache(fetched.raw, fetched.text, analyses, name)
 
     log_event(
         "analysis_complete",
         object_name=name,
         analyses=list(analyses),
         size_bytes=fetched.size,
-        duration_ms=duration_ms,
+        cache_status=outcome["cache_status"],
+        content_hash=outcome["content_hash"],
+        duration_ms=outcome["duration_ms"],
     )
 
     destination, written_bytes = storage.write_json(
         RESULTS_BUCKET,
         f"{name}.json",
-        _payload(f"gs://{bucket}/{name}", analyses, results),
+        _payload(f"gs://{bucket}/{name}", analyses, outcome),
     )
 
     log_event(
@@ -154,6 +159,48 @@ def _parse_analyses(raw):
         )
     return requested
 
+def _analyse_with_cache(raw, text, analyses, object_name):
+    """Serve what the cache holds, compute only what it doesn't."""
+    digest = cache.content_hash(raw)
+    found = cache.lookup(digest, analyses)
 
-def _payload(source, analyses, results):
-    return {"source": source, "analyses": list(analyses), "results": results}
+    started = time.perf_counter()
+    computed = analyse_text(text, found.missing) if found.missing else {}
+    duration_ms = round((time.perf_counter() - started) * 1000, 1)
+
+    if not found.missing:
+        status = "hit"
+    elif found.results:
+        status = "partial"
+    else:
+        status = "miss"
+
+    cache.save(
+        digest,
+        new_results=computed,
+        object_name=object_name,
+        size_bytes=len(raw),
+        is_new=not found.exists,
+        served_from_cache=not found.missing,
+    )
+
+    return {
+        "results": {**found.results, **computed},
+        "content_hash": digest,
+        "cache_status": status,
+        "analysed": list(found.missing),
+        "served_from_cache": list(found.results),
+        "duration_ms": duration_ms,
+    }
+
+
+def _payload(source, analyses, outcome):
+    return {
+        "source": source,
+        "analyses": list(analyses),
+        "content_hash": outcome["content_hash"],
+        "cache_status": outcome["cache_status"],
+        "analysed": outcome["analysed"],
+        "served_from_cache": outcome["served_from_cache"],
+        "results": outcome["results"],
+    }

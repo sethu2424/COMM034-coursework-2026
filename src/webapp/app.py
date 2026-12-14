@@ -62,6 +62,7 @@ def analyse_batch():
 
     elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
     succeeded = sum(1 for o in outcomes if o["status"] == "ok")
+    cache_hits = sum(1 for o in outcomes if o["cache_status"] == "hit")
 
     log_event(
         "batch_complete",
@@ -69,6 +70,7 @@ def analyse_batch():
         file_count=len(object_names),
         succeeded=succeeded,
         failed=len(outcomes) - succeeded,
+        cache_hits=cache_hits,                                            # <-- new
         elapsed_ms=elapsed_ms,
         analyses=analyses,
     )
@@ -78,6 +80,7 @@ def analyse_batch():
         elapsed_ms=elapsed_ms,
         file_count=len(object_names),
         succeeded=succeeded,
+        cache_hits=cache_hits,                                            # <-- new
         outcomes=outcomes,
     )
 
@@ -87,14 +90,20 @@ def _analyse_one(object_name, analyses):
     started = time.perf_counter()
     try:
         payload = analyse_object(BATCH_BUCKET, object_name, analyses)
-        status, error, results = "ok", None, payload.get("results")
+        status, error = "ok", None
+        results = payload.get("results")
+        cache_status = payload.get("cache_status")
+        content_hash = payload.get("content_hash")
     except Exception as exc:
         status, error, results = "failed", str(exc), None
+        cache_status, content_hash = None, None
 
     return {
         "object_name": object_name,
         "status": status,
         "error": error,
+        "cache_status": cache_status,
+        "content_hash": content_hash,
         "results": results,
         "duration_ms": round((time.perf_counter() - started) * 1000, 1),
     }
