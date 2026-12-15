@@ -30,6 +30,30 @@ def submit(bucket_name, files, analyses):
         submitted.append(item.filename)
     return submitted
 
+def list_objects(bucket_name, limit=200):
+    """List objects available for re-analysis."""
+    blobs = _get_client().list_blobs(bucket_name, max_results=limit)
+    return [{"name": b.name, "size": b.size} for b in blobs]
+
+
+def resubmit(bucket_name, object_names, analyses):
+    """Rewrite existing objects so the storage trigger fires again."""
+    bucket = _get_client().bucket(bucket_name)
+    metadata = {"analyses": ",".join(analyses)} if analyses else None
+
+    resubmitted = []
+    for name in object_names:
+        source = bucket.blob(name)
+        data = source.download_as_bytes()
+        content_type = source.content_type or "text/plain"
+
+        blob = bucket.blob(name)
+        if metadata:
+            blob.metadata = metadata
+        blob.upload_from_string(data, content_type=content_type)
+        resubmitted.append(name)
+    return resubmitted
+
 
 def collect_results(bucket_name, object_names, since):
     """Return result documents written after `since` for the named objects."""

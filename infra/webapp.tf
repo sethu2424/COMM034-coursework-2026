@@ -47,3 +47,9 @@ resource "google_project_iam_member" "webapp_runs_queries" {
   role    = "roles/bigquery.jobUser"
   member  = "serviceAccount:${module.webapp.service_account_email}"
 }
+
+resource "google_storage_bucket_iam_member" "webapp_reads_uploads" {
+  bucket = module.uploads_bucket.name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${module.webapp.service_account_email}"
+}

@@ -27,22 +27,31 @@ def health():
 def index():
     return render_template("index.html", analyses=ANALYSES)
 
+@app.get("/files")
+def files():
+    return jsonify(files=buckets.list_objects(UPLOADS_BUCKET))
+
 
 @app.post("/analyse")
 def analyse():
-    """Submit uploaded files to the event-driven pipeline."""
-    files = request.files.getlist("files")
+    """Submit uploaded files and/or existing bucket objects to the pipeline."""
+    uploads = request.files.getlist("files")
+    existing = request.form.getlist("existing")
     analyses = request.form.getlist("analyses") or list(ANALYSES)
 
-    if not files:
-        return jsonify(error="Select at least one file"), 400
+    if not uploads and not existing:
+        return jsonify(error="Choose at least one file"), 400
 
     submitted_at = time.time()
-    submitted = buckets.submit(UPLOADS_BUCKET, files, analyses)
+    submitted = buckets.submit(UPLOADS_BUCKET, uploads, analyses)
+    submitted += buckets.resubmit(UPLOADS_BUCKET, existing, analyses)
+    submitted = list(dict.fromkeys(submitted))
 
     log_event(
         "files_submitted",
         file_count=len(submitted),
+        uploaded=len(uploads),
+        resubmitted=len(existing),
         analyses=analyses,
         bucket=UPLOADS_BUCKET,
     )
