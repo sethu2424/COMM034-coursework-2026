@@ -24,21 +24,14 @@ module "webapp" {
   depends_on = [google_project_service.enabled]
 }
 
-resource "google_storage_bucket_iam_member" "webapp_writes_uploads" {
+resource "google_storage_bucket_iam_member" "webapp_uses_uploads" {
   bucket = module.uploads_bucket.name
-  role   = "roles/storage.objectCreator"
+  role   = "roles/storage.objectUser"
   member = "serviceAccount:${module.webapp.service_account_email}"
 }
 
 resource "google_storage_bucket_iam_member" "webapp_reads_results" {
   bucket = module.results_bucket.name
-  role   = "roles/storage.objectViewer"
-  member = "serviceAccount:${module.webapp.service_account_email}"
-}
-
-
-resource "google_storage_bucket_iam_member" "webapp_reads_uploads" {
-  bucket = module.uploads_bucket.name
   role   = "roles/storage.objectViewer"
   member = "serviceAccount:${module.webapp.service_account_email}"
 }

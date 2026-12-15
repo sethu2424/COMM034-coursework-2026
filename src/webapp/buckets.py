@@ -30,10 +30,16 @@ def submit(bucket_name, files, analyses):
         submitted.append(item.filename)
     return submitted
 
+
 def list_objects(bucket_name, limit=200):
-    """List objects available for re-analysis."""
+    """List objects available for re-analysis, newest first."""
     blobs = _get_client().list_blobs(bucket_name, max_results=limit)
-    return [{"name": b.name, "size": b.size} for b in blobs]
+    listed = [{"name": b.name, "size": b.size, "updated": b.updated} for b in blobs]
+    listed.sort(key=lambda item: item["updated"] or 0, reverse=True)
+
+    for item in listed:
+        item["updated"] = item["updated"].isoformat() if item["updated"] else None
+    return listed
 
 
 def resubmit(bucket_name, object_names, analyses):
@@ -43,7 +49,10 @@ def resubmit(bucket_name, object_names, analyses):
 
     resubmitted = []
     for name in object_names:
-        source = bucket.blob(name)
+        source = bucket.get_blob(name)
+        if source is None:
+            continue
+
         data = source.download_as_bytes()
         content_type = source.content_type or "text/plain"
 
