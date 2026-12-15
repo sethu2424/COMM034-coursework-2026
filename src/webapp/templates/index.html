@@ -136,12 +136,12 @@
   .strip .speedup { font-size: 1.35rem; font-weight: 700; color: var(--teal); font-variant-numeric: tabular-nums; }
 
   .result {
-    display: grid; grid-template-columns: 1fr 8rem 5.5rem 6rem 8rem;
+    display: grid; grid-template-columns: .9rem 1fr 7.5rem 5.5rem 6rem 7.5rem;
     align-items: center; gap: .9rem;
     padding: .65rem .85rem; margin-bottom: .4rem;
     border-radius: 10px; background: var(--card);
   }
-  @media (max-width: 52rem) { .result { grid-template-columns: 1fr auto; } .result .bar, .result .hash { display: none; } }
+  @media (max-width: 52rem) { .result { grid-template-columns: .9rem 1fr auto; } .result .bar, .result .ms, .result .hash { display: none; } }
   .result .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
   .bar { height: 7px; border-radius: 999px; background: var(--card-2); overflow: hidden; }
   .bar span { display: block; height: 100%; border-radius: 999px; transition: width .45s ease; }
@@ -158,6 +158,41 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: .74rem; color: var(--muted); text-align: right;
   }
+
+
+  details.file { margin-bottom: .4rem; }
+  details.file > summary { list-style: none; cursor: pointer; }
+  details.file > summary::-webkit-details-marker { display: none; }
+  details.file > summary .result { margin-bottom: 0; }
+  details.file[open] > summary .result { border-radius: 10px 10px 0 0; }
+  .chev { color: var(--muted); font-size: .68rem; transition: transform .15s; }
+  details.file[open] .chev { transform: rotate(90deg); }
+  .detail {
+    background: var(--card); border-top: 1px solid var(--line);
+    border-radius: 0 0 10px 10px; padding: 1.2rem 1.3rem 1.3rem;
+  }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.8rem; }
+  @media (max-width: 52rem) { .detail-grid { grid-template-columns: 1fr; } }
+  .detail h3 {
+    font-size: .64rem; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--cyan); margin: 0 0 .85rem;
+  }
+  .freq { max-height: 17rem; overflow-y: auto; padding-right: .5rem; }
+  .freq-row { display: grid; grid-template-columns: 6.5rem 1fr 3rem; gap: .6rem; align-items: center; padding: .16rem 0; }
+  .freq-word { font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .freq-bar { height: 6px; border-radius: 999px; background: var(--card-2); overflow: hidden; }
+  .freq-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #22d3ee, #8b5cf6); }
+  .freq-n { text-align: right; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .7rem; }
+  .stat { background: var(--card-2); border-radius: 10px; padding: .7rem .85rem; }
+  .stat .k { font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .stat .v { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: .1rem; }
+  .dl {
+    margin-top: 1.2rem; padding: .45rem .95rem; border-radius: 9px;
+    border: 1px solid var(--line); background: var(--card-2); color: var(--muted);
+    font: inherit; font-size: .8rem; cursor: pointer; transition: all .15s;
+  }
+  .dl:hover { color: var(--text); border-color: var(--cyan); }
 
   .muted { color: var(--muted); }
   .fail { color: #fb7185; }
@@ -222,6 +257,8 @@
 <script>
 let chosen = [];
 let previousRun = null;
+let lastResults = [];
+const openRows = new Set();
 
 const drop = document.getElementById('drop');
 const picker = document.getElementById('picker');
@@ -304,6 +341,7 @@ async function submitAll() {
   button.textContent = 'Submitting…';
   document.getElementById('output').innerHTML = '';
   document.getElementById('hint').textContent = '';
+  openRows.clear();
 
   const body = new FormData();
   chosen.forEach(file => body.append('files', file));
@@ -364,6 +402,65 @@ function comparisonStrip(names, analyses, total, complete) {
   return strip;
 }
 
+function frequencyPanel(title, pairs) {
+  if (!pairs || !pairs.length) return '';
+  const highest = pairs[0][1] || 1;
+  const rows = pairs.map(pair =>
+    '<div class="freq-row"><span class="freq-word">' + escapeHtml(pair[0]) + '</span>' +
+    '<span class="freq-bar"><span style="width:' + Math.max(2, (pair[1] / highest) * 100) + '%"></span></span>' +
+    '<span class="freq-n">' + pair[1] + '</span></div>').join('');
+  return '<div><h3>' + title + ' &middot; top ' + pairs.length + '</h3>' +
+    '<div class="freq">' + rows + '</div></div>';
+}
+
+function statsPanel(stats) {
+  if (!stats) return '';
+  const cells = [
+    ['Sentences', stats.sentence_count],
+    ['Mean', Number(stats.mean).toFixed(2)],
+    ['Median', Number(stats.median).toFixed(2)],
+    ['Std dev', Number(stats.stdev).toFixed(2)],
+  ].map(cell => '<div class="stat"><div class="k">' + cell[0] + '</div><div class="v">' + cell[1] + '</div></div>').join('');
+  return '<div><h3>Sentence lengths</h3><div class="stats">' + cells + '</div></div>';
+}
+
+function detailPanel(result, index) {
+  const found = result.results || {};
+  const columns = [
+    frequencyPanel('Word frequency', found.word_frequency),
+    frequencyPanel('Sentence starts', found.sentence_starts),
+  ].filter(Boolean).join('');
+  const stats = statsPanel(found.sentence_lengths);
+
+  return '<div class="detail">' +
+    (columns ? '<div class="detail-grid">' + columns + '</div>' : '') +
+    (stats ? '<div style="margin-top:' + (columns ? '1.5rem' : '0') + '">' + stats + '</div>' : '') +
+    '<button class="dl" type="button" onclick="downloadResult(' + index + ')">Download JSON</button>' +
+    '</div>';
+}
+
+function downloadResult(index) {
+  const item = lastResults[index];
+  if (!item) return;
+  const blob = new Blob([JSON.stringify(item, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = item.object_name + '.result.json';
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function restoreOpenRows() {
+  document.querySelectorAll('details.file').forEach(node => {
+    if (openRows.has(node.dataset.name)) node.open = true;
+    node.addEventListener('toggle', () => {
+      if (node.open) openRows.add(node.dataset.name);
+      else openRows.delete(node.dataset.name);
+    });
+  });
+}
+
 function render(names, analyses, data, elapsed) {
   const done = new Map(data.completed.map(item => [item.object_name, item]));
   const hits = data.completed.filter(item => item.cache_status === 'hit').length;
@@ -371,6 +468,7 @@ function render(names, analyses, data, elapsed) {
   const total = durations.reduce((sum, value) => sum + value, 0);
   const slowest = Math.max(...durations, 1);
   const complete = data.pending.length === 0 && data.completed.length === names.length;
+  lastResults = data.completed;
 
   const rows = names.map(name => {
     const result = done.get(name);
@@ -381,13 +479,21 @@ function render(names, analyses, data, elapsed) {
       ? 'linear-gradient(90deg,#22d3ee,#2dd4bf)'
       : 'linear-gradient(90deg,#e24bc8,#8b5cf6)';
 
-    return '<div class="result">' +
+    const row = '<div class="result">' +
+      '<span class="chev">' + (result ? '&#9654;' : '') + '</span>' +
       '<span class="name">' + escapeHtml(name) + '</span>' +
       '<span class="bar">' + (result ? '<span style="width:' + width + '%;background:' + fill + '"></span>' : '') + '</span>' +
       '<span class="ms">' + (result ? ms.toFixed(1) + ' ms' : '') + '</span>' +
       '<span class="pill ' + status + '">' + (result ? status : 'waiting') + '</span>' +
       '<span class="hash">' + (result ? escapeHtml(result.content_hash.slice(0, 12)) + '…' : '') + '</span>' +
       '</div>';
+
+    if (!result) return row;
+
+    return '<details class="file" data-name="' + escapeHtml(name) + '">' +
+      '<summary>' + row + '</summary>' +
+      detailPanel(result, data.completed.indexOf(result)) +
+      '</details>';
   }).join('');
 
   document.getElementById('output').innerHTML =
@@ -404,6 +510,8 @@ function render(names, analyses, data, elapsed) {
         escapeHtml(JSON.stringify(data.completed, null, 2)) + '</pre></details>'
       : '') +
     '</div>';
+
+  restoreOpenRows();
 }
 
 loadFiles();
