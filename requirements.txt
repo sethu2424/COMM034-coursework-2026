@@ -3,4 +3,3 @@ google-cloud-firestore==2.34.3
 google-cloud-logging==3.17.3
 google-cloud-storage==2.19.0
 gunicorn==23.0.0
-requests==2.34.2

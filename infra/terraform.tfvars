@@ -44,15 +44,13 @@ eventarc = {
 }
 
 webapp = {
-  service_name           = "text-analysis-webapp"
-  service_account_id     = "text-analysis-webapp"
-  cpu                    = "1"
-  memory                 = "512Mi"
-  max_instances          = 3
-  concurrency            = 8
-  timeout_seconds        = 300
-  max_parallel_requests  = 10
-  worker_timeout_seconds = 120
+  service_name       = "text-analysis-webapp"
+  service_account_id = "text-analysis-webapp"
+  cpu                = "1"
+  memory             = "512Mi"
+  max_instances      = 3
+  concurrency        = 8
+  timeout_seconds    = 300
 }
 
 

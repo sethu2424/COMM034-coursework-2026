@@ -8,11 +8,6 @@ output "results_bucket" {
   value       = module.results_bucket.name
 }
 
-output "batch_bucket" {
-  description = "Bucket used by the web application for interactive batches."
-  value       = module.batch_bucket.name
-}
-
 output "artifact_registry_repository" {
   description = "Image tag prefix for pushing and deploying container images."
   value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.containers.repository_id}"

@@ -1,5 +1,7 @@
 """Cloud Storage access for the web application."""
 
+import json
+
 from google.cloud import storage
 
 _client = None
@@ -12,50 +14,36 @@ def _get_client():
     return _client
 
 
-def list_objects(bucket_name, limit=200):
-    """Return name and size for each object in the batch bucket."""
-    blobs = _get_client().list_blobs(bucket_name, max_results=limit)
-    return [{"name": blob.name, "size": blob.size} for blob in blobs]
-
-
-def upload_files(bucket_name, files):
-    """Upload werkzeug FileStorage objects, returning the names written."""
+def submit(bucket_name, files, analyses):
+    """Upload files to the triggered bucket with the analysis selection attached."""
     bucket = _get_client().bucket(bucket_name)
-    written = []
+    metadata = {"analyses": ",".join(analyses)} if analyses else None
+
+    submitted = []
     for item in files:
         if not item.filename:
             continue
         blob = bucket.blob(item.filename)
-        blob.upload_from_file(item.stream, content_type="text/plain")
-        written.append(item.filename)
-    return written
-
-def send_to_pipeline(source_bucket, destination_bucket, object_names, analyses):
-    """Copy objects into the triggered bucket with the analysis selection attached."""
-    client = _get_client()
-    source = client.bucket(source_bucket)
-    destination = client.bucket(destination_bucket)
-    metadata = {"analyses": ",".join(analyses)} if analyses else None
-
-    sent = []
-    for name in object_names:
-        data = source.blob(name).download_as_bytes()
-        blob = destination.blob(name)
         if metadata:
             blob.metadata = metadata
-        blob.upload_from_string(data, content_type="text/plain")
-        sent.append(name)
-    return sent
+        blob.upload_from_file(item.stream, content_type="text/plain")
+        submitted.append(item.filename)
+    return submitted
 
 
-def results_since(bucket_name, object_names, since):
-    """Return which objects have a result document written after `since`."""
+def collect_results(bucket_name, object_names, since):
+    """Return result documents written after `since` for the named objects."""
     wanted = {f"{name}.json": name for name in object_names}
-    completed = []
+    completed = {}
+
     for blob in _get_client().list_blobs(bucket_name):
         name = wanted.get(blob.name)
         if name is None:
             continue
-        if since is None or (blob.updated and blob.updated.timestamp() >= since):
-            completed.append(name)
+        if since is not None and blob.updated and blob.updated.timestamp() < since:
+            continue
+        document = json.loads(blob.download_as_bytes())
+        document["object_name"] = name
+        completed[name] = document
+
     return completed

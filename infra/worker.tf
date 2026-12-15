@@ -33,12 +33,6 @@ resource "google_storage_bucket_iam_member" "worker_reads_uploads" {
   member = "serviceAccount:${module.worker.service_account_email}"
 }
 
-resource "google_storage_bucket_iam_member" "worker_reads_batch" {
-  bucket = module.batch_bucket.name
-  role   = "roles/storage.objectViewer"
-  member = "serviceAccount:${module.worker.service_account_email}"
-}
-
 resource "google_storage_bucket_iam_member" "worker_writes_results" {
   bucket = module.results_bucket.name
   role   = "roles/storage.objectAdmin"
