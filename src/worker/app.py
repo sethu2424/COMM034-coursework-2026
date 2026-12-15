@@ -140,12 +140,6 @@ def handle_bad_request(error):
     return jsonify(error=str(error)), 400
 
 
-def _timed_analysis(text, analyses):
-    started = time.perf_counter()
-    results = analyse_text(text, analyses)
-    return results, round((time.perf_counter() - started) * 1000, 1)
-
-
 def _parse_analyses(raw):
     """Parse a comma- or whitespace-separated selection, defaulting to all analyses."""
     if not raw:
@@ -158,6 +152,7 @@ def _parse_analyses(raw):
             f"Unknown analyses {sorted(unknown)}; valid options are {list(ANALYSES)}"
         )
     return requested
+
 
 def _analyse_with_cache(raw, text, analyses, object_name):
     """Serve what the cache holds, compute only what it doesn't."""
@@ -202,5 +197,6 @@ def _payload(source, analyses, outcome):
         "cache_status": outcome["cache_status"],
         "analysed": outcome["analysed"],
         "served_from_cache": outcome["served_from_cache"],
+        "duration_ms": outcome["duration_ms"],
         "results": outcome["results"],
     }

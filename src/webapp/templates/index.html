@@ -6,143 +6,222 @@
 <title>Text Analysis Service</title>
 <style>
   :root {
-    --bg: #0f1117;
-    --surface: #171a23;
-    --surface-2: #1e2230;
-    --border: #2a2f3e;
-    --text: #e7e9ee;
-    --muted: #8b92a6;
-    --accent: #6366f1;
-    --accent-soft: rgba(99, 102, 241, 0.14);
-    --ok: #34d399;
-    --fail: #f87171;
-    --radius: 14px;
-  }
-  @media (prefers-color-scheme: light) {
-    :root {
-      --bg: #f6f7fb; --surface: #ffffff; --surface-2: #f1f3f9;
-      --border: #e2e5ee; --text: #171a23; --muted: #6b7280;
-      --accent-soft: rgba(99, 102, 241, 0.1);
-    }
+    --bg-solid: #151721;
+    --panel: #1b1e2c;
+    --card: #222638;
+    --card-2: #2a2f45;
+    --line: #313653;
+    --text: #e9ebf5;
+    --muted: #868ca7;
+    --magenta: #e24bc8;
+    --violet: #8b5cf6;
+    --cyan: #22d3ee;
+    --teal: #2dd4bf;
+    --radius: 16px;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 3rem 1.5rem 5rem;
-    background: var(--bg); color: var(--text);
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 600px at 12% -5%, rgba(139, 92, 246, .22), transparent 60%),
+      radial-gradient(800px 500px at 100% 105%, rgba(34, 211, 238, .14), transparent 55%),
+      var(--bg-solid);
+    color: var(--text);
     font: 15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   }
-  .wrap { max-width: 58rem; margin: 0 auto; }
-  h1 { font-size: 1.9rem; letter-spacing: -0.02em; margin: 0 0 .35rem; }
-  .sub { color: var(--muted); margin: 0 0 2.5rem; }
+  .app {
+    max-width: 78rem; margin: 0 auto; padding: 2.5rem 1.5rem 5rem;
+    display: grid; grid-template-columns: 16rem 1fr; gap: 1.25rem; align-items: start;
+  }
+  @media (max-width: 62rem) { .app { grid-template-columns: 1fr; } }
+
+  .sidebar {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 1.6rem 1.3rem;
+    position: sticky; top: 2.5rem;
+  }
+  @media (max-width: 62rem) { .sidebar { position: static; } }
+  .brand { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; }
+  .brand-sub { color: var(--muted); font-size: .8rem; margin-top: .15rem; }
+  .divider { height: 1px; background: var(--line); margin: 1.4rem 0; }
+  .label {
+    font-size: .68rem; font-weight: 700; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--magenta); margin-bottom: .85rem;
+  }
+  .label.cool { color: var(--cyan); }
+
   .card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 1.4rem 1.5rem; margin-bottom: 1.1rem;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 1.4rem 1.5rem;
   }
   .card h2 {
-    font-size: .74rem; text-transform: uppercase; letter-spacing: .09em;
-    color: var(--muted); margin: 0 0 1rem; font-weight: 600;
+    font-size: .68rem; font-weight: 700; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--muted); margin: 0 0 1.1rem;
   }
-  .step { color: var(--accent); margin-right: .5rem; }
+  .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+  @media (max-width: 52rem) { .inputs { grid-template-columns: 1fr; } }
+
   .drop {
-    display: block;
-    border: 1.5px dashed var(--border); border-radius: var(--radius);
-    padding: 2.2rem 1rem; text-align: center; color: var(--muted);
-    cursor: pointer; transition: border-color .15s, background .15s;
+    display: block; border: 1.5px dashed var(--line); border-radius: 12px;
+    padding: 2rem 1rem; text-align: center; color: var(--muted);
+    cursor: pointer; transition: border-color .15s, background .15s, color .15s;
   }
-  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+  .drop:hover, .drop.over {
+    border-color: var(--violet); color: var(--text);
+    background: rgba(139, 92, 246, .1);
+  }
   .drop strong { color: var(--text); }
   input[type=file] { display: none; }
+
+  .scroll { max-height: 13rem; overflow-y: auto; padding-right: .25rem; }
   .row {
-    display: flex; align-items: center; gap: .8rem;
-    padding: .6rem .8rem; margin-bottom: .4rem;
-    border-radius: 10px; background: var(--surface-2);
+    display: flex; align-items: center; gap: .75rem;
+    padding: .55rem .75rem; margin-bottom: .35rem;
+    border-radius: 10px; background: var(--card); border: 1px solid transparent;
   }
-  .row .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .row .size { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
-  .tag {
-    font-size: .72rem; padding: .22rem .7rem; border-radius: 999px;
-    background: var(--bg); color: var(--muted);
-    text-transform: uppercase; letter-spacing: .06em;
-    min-width: 5.5rem; text-align: center;
+  .row:hover { border-color: var(--line); }
+  .row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+  .row .size { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+  .row input[type=checkbox] { accent-color: var(--violet); width: 1rem; height: 1rem; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .chips.stack { flex-direction: column; align-items: stretch; }
+  .chip {
+    padding: .5rem .9rem; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card); color: var(--muted); cursor: pointer;
+    font: inherit; font-size: .85rem; text-align: left;
+    user-select: none; transition: all .15s;
   }
-  .tag.hit { color: var(--ok); } .tag.miss { color: var(--accent); }
+  .chip:hover { color: var(--text); border-color: var(--violet); }
+  .chip.on {
+    background: linear-gradient(135deg, #e24bc8, #8b5cf6);
+    border-color: transparent; color: #fff; font-weight: 600;
+  }
+  .mini { display: flex; gap: .4rem; margin-bottom: .8rem; }
+  .mini button {
+    flex: 1; padding: .35rem .5rem; font-size: .75rem; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    cursor: pointer; font-family: inherit; transition: all .15s;
+  }
+  .mini button:hover { color: var(--text); border-color: var(--violet); }
+
+  .run {
+    width: 100%; border: 0; cursor: pointer; color: #fff; font: inherit; font-weight: 700;
+    padding: .85rem 1.2rem; border-radius: 12px;
+    background: linear-gradient(135deg, #22d3ee, #2dd4bf);
+    box-shadow: 0 8px 22px rgba(34, 211, 238, .22);
+    transition: transform .12s, box-shadow .12s, opacity .12s;
+  }
+  .run:hover { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(34, 211, 238, .3); }
+  .run:disabled { opacity: .5; cursor: progress; transform: none; box-shadow: none; }
+  .hint { color: var(--muted); font-size: .8rem; margin-top: .75rem; text-align: center; min-height: 1.2rem; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .9rem; }
+  .tile { border-radius: 14px; padding: 1.1rem 1.2rem; background: var(--card); }
+  .tile .k {
+    font-size: .66rem; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; opacity: .78;
+  }
+  .tile .v { font-size: 1.85rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; margin-top: .2rem; }
+  .tile .v small { font-size: .9rem; font-weight: 600; opacity: .8; margin-left: .2rem; }
+  .tile.hero-warm { background: linear-gradient(135deg, #e24bc8, #8b5cf6); color: #fff; }
+  .tile.hero-cool { background: linear-gradient(135deg, #22d3ee, #2dd4bf); color: #07243a; }
+
+  .strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    flex-wrap: wrap; margin-top: 1rem; padding: .9rem 1.2rem;
+    border-radius: 12px; background: var(--card); border: 1px solid var(--line);
+  }
+  .strip .speedup { font-size: 1.35rem; font-weight: 700; color: var(--teal); font-variant-numeric: tabular-nums; }
+
+  .result {
+    display: grid; grid-template-columns: 1fr 8rem 5.5rem 6rem 8rem;
+    align-items: center; gap: .9rem;
+    padding: .65rem .85rem; margin-bottom: .4rem;
+    border-radius: 10px; background: var(--card);
+  }
+  @media (max-width: 52rem) { .result { grid-template-columns: 1fr auto; } .result .bar, .result .hash { display: none; } }
+  .result .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+  .bar { height: 7px; border-radius: 999px; background: var(--card-2); overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 999px; transition: width .45s ease; }
+  .ms { text-align: right; font-variant-numeric: tabular-nums; font-size: .85rem; color: var(--muted); }
+  .pill {
+    text-align: center; font-size: .66rem; font-weight: 700; letter-spacing: .09em;
+    text-transform: uppercase; padding: .28rem .2rem; border-radius: 999px;
+    background: var(--card-2); color: var(--muted);
+  }
+  .pill.hit { background: rgba(45, 212, 191, .16); color: var(--teal); }
+  .pill.miss { background: rgba(226, 75, 200, .16); color: var(--magenta); }
+  .pill.partial { background: rgba(139, 92, 246, .18); color: #a98bff; }
   .hash {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: .76rem; color: var(--muted);
+    font-size: .74rem; color: var(--muted); text-align: right;
   }
-  .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .chip {
-    padding: .45rem .9rem; border-radius: 999px; border: 1px solid var(--border);
-    background: var(--surface-2); color: var(--text); cursor: pointer;
-    font: inherit; font-size: .88rem; user-select: none; transition: all .15s;
-  }
-  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .run {
-    border: 0; background: var(--accent); color: #fff; cursor: pointer;
-    padding: .7rem 1.6rem; border-radius: 10px; font: inherit; font-weight: 600;
-    transition: opacity .15s;
-  }
-  .run:hover { opacity: .9; }
-  .run:disabled { opacity: .5; cursor: progress; }
-  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .9rem; margin-bottom: 1.3rem; }
-  .metric { background: var(--surface-2); border-radius: 10px; padding: .9rem 1rem; }
-  .metric .k { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; }
-  .metric .v { font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: .15rem; }
+
   .muted { color: var(--muted); }
-  .status-ok { color: var(--ok); } .status-fail { color: var(--fail); }
+  .fail { color: #fb7185; }
   pre {
-    background: var(--surface-2); padding: 1rem; border-radius: 10px;
-    overflow-x: auto; font-size: .8rem; line-height: 1.5;
-    white-space: pre-wrap; word-break: break-word; margin: 0;
+    background: var(--bg-solid); border: 1px solid var(--line);
+    padding: 1rem; border-radius: 10px; margin: .7rem 0 0;
+    overflow-x: auto; font-size: .78rem; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
   }
-  details pre { margin-top: .6rem; }
-  summary { cursor: pointer; }
+  summary { cursor: pointer; font-size: .85rem; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="app">
 
-  <h1>Text Analysis Service</h1>
-  <p class="sub">Files are analysed by an event-driven pipeline, one Cloud Run instance per file.</p>
+  <aside class="sidebar">
+    <div class="brand">Text Analysis</div>
+    <div class="brand-sub">Event-driven pipeline on Cloud Run</div>
 
-  <div class="card">
-    <h2><span class="step">01</span>Upload new files</h2>
-    <label class="drop" id="drop">
-      <input type="file" id="picker" multiple accept=".txt">
-      <div><strong>Drop .txt files here</strong> or click to browse</div>
-      <div style="font-size:.85rem;margin-top:.3rem" id="chosen">No files chosen</div>
-    </label>
-  </div>
+    <div class="divider"></div>
 
-  <div class="card">
-    <h2><span class="step">02</span>Or re-analyse files already in the bucket</h2>
-    <div class="chips" style="margin-bottom:.9rem">
-      <button class="chip" type="button" onclick="toggleAll(true)">Select all</button>
-      <button class="chip" type="button" onclick="toggleAll(false)">Clear</button>
-      <button class="chip" type="button" onclick="loadFiles()">Refresh</button>
+    <div class="label">Analyses</div>
+    <div class="chips stack" id="analyses">
+      {% for name in analyses %}<div class="chip on" data-value="{{ name }}">{{ name.replace('_', ' ') }}</div>{% endfor %}
     </div>
-    <div id="existing"><span class="muted">Loading…</span></div>
-  </div>
 
-  <div class="card">
-    <h2><span class="step">03</span>Analyses</h2>
-    <div class="chips" id="analyses">
-      {% for name in analyses %}<div class="chip on" data-value="{{ name }}">{{ name }}</div>{% endfor %}
-    </div>
-  </div>
+    <div class="divider"></div>
 
-  <div class="card">
-    <h2><span class="step">04</span>Run</h2>
     <button class="run" id="run" type="button" onclick="submitAll()">Analyse</button>
-    <span class="muted" id="hint" style="margin-left:1rem"></span>
-  </div>
+    <div class="hint" id="hint"></div>
+  </aside>
 
-  <div id="output"></div>
+  <main>
+    <div class="inputs">
+      <div class="card">
+        <h2>Upload new files</h2>
+        <label class="drop" id="drop">
+          <input type="file" id="picker" multiple accept=".txt">
+          <div><strong>Drop .txt files here</strong></div>
+          <div style="font-size:.82rem;margin-top:.35rem" id="chosen">or click to browse</div>
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>Files already in the bucket</h2>
+        <div class="mini">
+          <button type="button" onclick="toggleAll(true)">Select all</button>
+          <button type="button" onclick="toggleAll(false)">Clear</button>
+          <button type="button" onclick="loadFiles()">Refresh</button>
+        </div>
+        <div class="scroll" id="existing"><span class="muted">Loading…</span></div>
+      </div>
+    </div>
+
+    <div id="output"></div>
+  </main>
 
 </div>
 
 <script>
 let chosen = [];
+let previousRun = null;
 
 const drop = document.getElementById('drop');
 const picker = document.getElementById('picker');
@@ -160,7 +239,7 @@ document.querySelectorAll('#analyses .chip').forEach(chip =>
 function setFiles(list) {
   chosen = [...list];
   document.getElementById('chosen').textContent =
-    chosen.length ? chosen.map(file => file.name).join(', ') : 'No files chosen';
+    chosen.length ? chosen.map(file => file.name).join(', ') : 'or click to browse';
 }
 
 function escapeHtml(value) {
@@ -176,9 +255,13 @@ function formatBytes(bytes) {
   return (bytes / 1048576).toFixed(1) + ' MB';
 }
 
+function selectedAnalyses() {
+  return [...document.querySelectorAll('#analyses .chip.on')].map(chip => chip.dataset.value);
+}
+
 function showError(title, detail) {
   document.getElementById('output').innerHTML =
-    '<div class="card"><h2 class="status-fail">' + escapeHtml(title) + '</h2><pre>' +
+    '<div class="card"><h2 class="fail">' + escapeHtml(title) + '</h2><pre>' +
     escapeHtml(detail) + '</pre></div>';
 }
 
@@ -200,7 +283,7 @@ async function loadFiles() {
           '<span class="size">' + formatBytes(file.size) + '</span></label>').join('')
       : '<span class="muted">Nothing in the bucket yet.</span>';
   } catch (error) {
-    box.innerHTML = '<span class="status-fail">Could not list the bucket: ' +
+    box.innerHTML = '<span class="fail">Could not list the bucket: ' +
       escapeHtml(error.message) + '</span>';
   }
 }
@@ -211,7 +294,7 @@ function toggleAll(state) {
 
 async function submitAll() {
   const existing = [...document.querySelectorAll('.obj:checked')].map(box => box.value);
-  const analyses = [...document.querySelectorAll('#analyses .chip.on')].map(chip => chip.dataset.value);
+  const analyses = selectedAnalyses();
 
   if (!chosen.length && !existing.length) { alert('Choose at least one file.'); return; }
   if (!analyses.length) { alert('Choose at least one analysis.'); return; }
@@ -230,12 +313,12 @@ async function submitAll() {
   try {
     const data = await readJson(await fetch('/analyse', { method: 'POST', body }));
     document.getElementById('hint').textContent =
-      data.submitted.length + ' file(s) submitted to the pipeline';
+      data.submitted.length + ' file(s) in flight';
 
     setFiles([]);
     picker.value = '';
     loadFiles();
-    poll(data.submitted, data.since, Date.now());
+    poll(data.submitted, data.analyses, data.since, Date.now());
   } catch (error) {
     showError('Submit failed', error.message);
   } finally {
@@ -244,47 +327,80 @@ async function submitAll() {
   }
 }
 
-async function poll(names, since, startedAt) {
+async function poll(names, analyses, since, startedAt) {
   try {
     const query = '/status?since=' + since + '&objects=' + encodeURIComponent(names.join(','));
     const data = await readJson(await fetch(query));
     const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
-    render(names, data, elapsed);
+    render(names, analyses, data, elapsed);
 
     if (data.pending.length && Date.now() - startedAt < 120000) {
-      setTimeout(() => poll(names, since, startedAt), 1500);
+      setTimeout(() => poll(names, analyses, since, startedAt), 1500);
     }
   } catch (error) {
     showError('Status check failed', error.message);
   }
 }
 
-function metric(key, value) {
-  return '<div class="metric"><div class="k">' + key + '</div><div class="v">' + value + '</div></div>';
+function tile(key, value, unit, variant) {
+  return '<div class="tile ' + (variant || '') + '"><div class="k">' + key + '</div>' +
+    '<div class="v">' + value + (unit ? '<small>' + unit + '</small>' : '') + '</div></div>';
 }
 
-function render(names, data, elapsed) {
-  const done = new Map(data.completed.map(document => [document.object_name, document]));
-  const hits = data.completed.filter(document => document.cache_status === 'hit').length;
+function comparisonStrip(names, analyses, total, complete) {
+  const key = names.slice().sort().join('|') + '::' + analyses.slice().sort().join(',');
+  if (!complete) return '';
+
+  let strip = '';
+  if (previousRun && previousRun.key === key && previousRun.total > total) {
+    const factor = total > 0 ? (previousRun.total / total) : null;
+    strip =
+      '<div class="strip"><div><div class="k muted" style="font-size:.66rem;letter-spacing:.12em;text-transform:uppercase">' +
+      'Same files, same analyses — previous run</div><div style="margin-top:.2rem">' +
+      previousRun.total.toFixed(1) + ' ms &rarr; <strong>' + total.toFixed(1) + ' ms</strong> of analysis</div></div>' +
+      '<div class="speedup">' + (factor ? factor.toFixed(0) + '&times; faster' : 'served from cache') + '</div></div>';
+  }
+  previousRun = { key: key, total: total };
+  return strip;
+}
+
+function render(names, analyses, data, elapsed) {
+  const done = new Map(data.completed.map(item => [item.object_name, item]));
+  const hits = data.completed.filter(item => item.cache_status === 'hit').length;
+  const durations = data.completed.map(item => item.duration_ms || 0);
+  const total = durations.reduce((sum, value) => sum + value, 0);
+  const slowest = Math.max(...durations, 1);
+  const complete = data.pending.length === 0 && data.completed.length === names.length;
 
   const rows = names.map(name => {
     const result = done.get(name);
-    return '<div class="row">' +
-      '<span class="name ' + (result ? 'status-ok' : 'muted') + '">' + escapeHtml(name) + '</span>' +
-      '<span class="tag ' + (result ? result.cache_status : '') + '">' +
-      (result ? result.cache_status : 'waiting…') + '</span>' +
-      '<span class="hash">' + (result ? result.content_hash.slice(0, 16) + '…' : '') + '</span>' +
+    const status = result ? result.cache_status : '';
+    const ms = result ? (result.duration_ms || 0) : 0;
+    const width = result ? Math.max(2, (ms / slowest) * 100) : 0;
+    const fill = status === 'hit'
+      ? 'linear-gradient(90deg,#22d3ee,#2dd4bf)'
+      : 'linear-gradient(90deg,#e24bc8,#8b5cf6)';
+
+    return '<div class="result">' +
+      '<span class="name">' + escapeHtml(name) + '</span>' +
+      '<span class="bar">' + (result ? '<span style="width:' + width + '%;background:' + fill + '"></span>' : '') + '</span>' +
+      '<span class="ms">' + (result ? ms.toFixed(1) + ' ms' : '') + '</span>' +
+      '<span class="pill ' + status + '">' + (result ? status : 'waiting') + '</span>' +
+      '<span class="hash">' + (result ? escapeHtml(result.content_hash.slice(0, 12)) + '…' : '') + '</span>' +
       '</div>';
   }).join('');
 
   document.getElementById('output').innerHTML =
-    '<div class="card"><h2>Pipeline results</h2><div class="metrics">' +
-    metric('Completed', data.completed.length + ' / ' + names.length) +
-    metric('Elapsed', elapsed + ' s') +
-    metric('Cache hits', hits + ' / ' + names.length) +
-    '</div>' + rows +
+    '<div class="card"><h2>Pipeline results</h2><div class="tiles">' +
+    tile('Analysis time', total.toFixed(1), 'ms', 'hero-cool') +
+    tile('Cache hits', hits + ' / ' + names.length, '', 'hero-warm') +
+    tile('Completed', data.completed.length + ' / ' + names.length) +
+    tile('Wall clock', elapsed, 's') +
+    '</div>' +
+    comparisonStrip(names, analyses, total, complete) +
+    '<div style="margin-top:1.2rem">' + rows + '</div>' +
     (data.completed.length
-      ? '<details style="margin-top:1.2rem"><summary class="muted">Results</summary><pre>' +
+      ? '<details style="margin-top:1rem"><summary class="muted">Raw results</summary><pre>' +
         escapeHtml(JSON.stringify(data.completed, null, 2)) + '</pre></details>'
       : '') +
     '</div>';
