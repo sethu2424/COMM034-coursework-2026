@@ -1,15 +1,27 @@
 import os
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from worker.app import app
+from worker.cache import CacheLookup
 
 
 class WorkerHttpTestCase(unittest.TestCase):
     def setUp(self):
         self.client = app.test_client()
+
+        lookup = patch(
+            "worker.cache.lookup",
+            side_effect=lambda digest, analyses: CacheLookup(False, {}, list(analyses)),
+        )
+        save = patch("worker.cache.save")
+        self.lookup = lookup.start()
+        self.save = save.start()
+        self.addCleanup(lookup.stop)
+        self.addCleanup(save.stop)
 
     def test_health(self):
         response = self.client.get("/health")
@@ -26,8 +38,13 @@ class WorkerHttpTestCase(unittest.TestCase):
         self.assertEqual(stats["sentence_count"], 2)
         self.assertAlmostEqual(stats["mean"], 4.0)
 
+    def test_caches_a_miss(self):
+        self.client.post("/analyse?analyses=word_frequency", data="A sentence here.")
+        self.assertTrue(self.save.called)
+
     def test_defaults_to_all_analyses(self):
         response = self.client.post("/analyse", data="A sentence here.")
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(sorted(response.get_json()["analyses"]), [
             "sentence_lengths", "sentence_starts", "word_frequency",
         ])
