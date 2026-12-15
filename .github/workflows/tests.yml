@@ -2,7 +2,11 @@ name: Tests
 
 on:
   push:
-    branches: ["**"]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "requirements.txt"
+      - ".github/workflows/tests.yml"
   pull_request:
     branches: [main]
 

@@ -18,6 +18,8 @@ app = Flask(__name__)
 
 BATCH_BUCKET = os.environ.get("BATCH_BUCKET", "")
 MAX_PARALLEL_REQUESTS = int(os.environ.get("MAX_PARALLEL_REQUESTS", "10"))
+UPLOADS_BUCKET = os.environ.get("UPLOADS_BUCKET", "")
+RESULTS_BUCKET = os.environ.get("RESULTS_BUCKET", "")
 
 
 @app.get("/health")
@@ -107,3 +109,37 @@ def _analyse_one(object_name, analyses):
         "results": results,
         "duration_ms": round((time.perf_counter() - started) * 1000, 1),
     }
+
+@app.post("/send-to-pipeline")
+def send_to_pipeline():
+    """Submit files to the event-driven path with the chosen analyses as metadata."""
+    body = request.get_json(silent=True) or {}
+    object_names = body.get("objects") or []
+    analyses = body.get("analyses") or list(ANALYSES)
+
+    if not object_names:
+        return jsonify(error="Select at least one file"), 400
+
+    sent = buckets.send_to_pipeline(BATCH_BUCKET, UPLOADS_BUCKET, object_names, analyses)
+
+    log_event(
+        "pipeline_submission",
+        file_count=len(sent),
+        analyses=analyses,
+        destination=UPLOADS_BUCKET,
+    )
+
+    return jsonify(sent=sent, analyses=analyses)
+
+
+@app.get("/pipeline-status")
+def pipeline_status():
+    """Report which submitted files have produced a result document."""
+    names = [n for n in (request.args.get("objects") or "").split(",") if n]
+    since = request.args.get("since", type=float)
+
+    if not names:
+        return jsonify(completed=[], pending=[])
+
+    completed = buckets.results_since(RESULTS_BUCKET, names, since)
+    return jsonify(completed=completed, pending=[n for n in names if n not in completed])

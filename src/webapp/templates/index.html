@@ -145,10 +145,13 @@
         <button type="button" data-mode="sequential">Sequential</button>
       </div>
       <button class="run" id="run" type="button" onclick="runBatch()">Analyse</button>
+      <button class="run" id="pipeline" type="button" onclick="sendToPipeline()"
+              style="background:var(--surface-2);color:var(--text)">Send to pipeline</button>
       <span class="muted" id="hint">Run both modes to compare</span>
     </div>
   </div>
 
+  <div id="pipeline-status"></div>
   <div id="comparison"></div>
   <div id="output"></div>
 
@@ -289,6 +292,48 @@ function renderComparison() {
 }
 
 loadObjects();
+async function sendToPipeline() {
+  const objects = [...document.querySelectorAll('.obj:checked')].map(c => c.value);
+  const analyses = [...document.querySelectorAll('#analyses .chip.on')].map(c => c.dataset.value);
+  if (!objects.length) { alert('Select at least one file.'); return; }
+
+  const btn = document.getElementById('pipeline');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+
+  const since = Date.now() / 1000;
+  await fetch('/send-to-pipeline', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ objects, analyses })
+  });
+
+  btn.disabled = false;
+  btn.textContent = 'Send to pipeline';
+  pollPipeline(objects, since, Date.now());
+}
+
+async function pollPipeline(objects, since, startedAt) {
+  const query = '/pipeline-status?since=' + since +
+                '&objects=' + encodeURIComponent(objects.join(','));
+  const data = await (await fetch(query)).json();
+  const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
+
+  document.getElementById('pipeline-status').innerHTML =
+    '<div class="card"><h2>Event-driven pipeline</h2><div class="metrics">' +
+    metric('Completed', data.completed.length + ' / ' + objects.length) +
+    metric('Elapsed', elapsed + ' s') +
+    '</div>' +
+    objects.map(n => '<div class="bar-row"><div class="bar-label ' +
+      (data.completed.includes(n) ? 'status-ok' : 'muted') + '">' + n +
+      '</div><div class="bar-val">' +
+      (data.completed.includes(n) ? 'done' : 'waiting…') + '</div></div>').join('') +
+    '</div>';
+
+  if (data.pending.length && Date.now() - startedAt < 90000) {
+    setTimeout(() => pollPipeline(objects, since, startedAt), 2000);
+  }
+}
 </script>
 </body>
 </html>
